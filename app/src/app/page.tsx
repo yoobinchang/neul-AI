@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useRef, useState, type ReactNode } from "react";
 import {
+  AlertTriangle,
   Compass,
   ArrowLeftRight,
   ArrowRight,
@@ -37,6 +38,7 @@ import AuthGate from '@/components/auth/AuthGate';
 import { CALL_FIELDS, PAGE_SIZE, loadWorkspace, toCall, type CallDetail, type CallRecord, type Family, type Parent, type Workspace } from '@/lib/caregiver';
 import { clearLocation, fetchLatestLostAlert, fetchLocation, pushLocation, type LocationPoint } from '@/lib/demoLocation';
 import { loadActivitySnapshot } from '@/lib/activity-sync';
+import { lostBannerText, possessive, shortName } from '@/lib/lostBanner';
 
 const LOCATION_POLL_MS = 4000;
 const LOCATION_PUSH_MIN_MS = 3000;
@@ -82,10 +84,10 @@ function StatusChip({ tag }: { tag: CallTag }) {
   return <span className={`inline-flex items-center rounded-full px-3 py-1.5 text-[11px] font-bold ${classes}`}>{tag}</span>;
 }
 
-function DemoNotice() {
+function TestingNotice() {
   return (
     <p className="mb-5 text-[12px] leading-6 text-[#75869B]">
-      Development preview · Calls and profiles come from the family workspace. Parent Mode location is shared with this family workspace (demo); no emergency messages are sent.
+      Neul is in testing. Alerts appear only in this app. Neul doesn&apos;t text, call or send notifications to caregivers yet.
     </p>
   );
 }
@@ -94,9 +96,20 @@ export default function Page() {
   return <AuthGate>{(client, session) => <Dashboard key={session.user.id} client={client} session={session} />}</AuthGate>;
 }
 
+// Dashboard only renders in the browser, after AuthGate has a session, so its
+// first render can read the URL and sessionStorage.
+function opensInParentMode() {
+  return new URLSearchParams(window.location.search).get("mode") === "parent";
+}
+
+function shouldShowIntro() {
+  if (opensInParentMode()) return false;
+  try { return sessionStorage.getItem("neul-intro-seen-v05") !== "yes"; } catch { return true; }
+}
+
 function Dashboard({ client, session }: { client: SupabaseClient; session: Session }) {
   const [tab, setTab] = useState<Tab>("home");
-  const [mode, setMode] = useState<"caregiver" | "parent">("caregiver");
+  const [mode, setMode] = useState<"caregiver" | "parent">(() => opensInParentMode() ? "parent" : "caregiver");
   const [lostSession, setLostSession] = useState<LostSession | null>(null);
   const [selectedCall, setSelectedCall] = useState<CallRecord | null>(null);
   const [query, setQuery] = useState("");
@@ -106,19 +119,11 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
   const [profile, setProfile] = useState<Parent | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [introPhase, setIntroPhase] = useState<"checking" | "show" | "done">("checking");
+  const [showIntro, setShowIntro] = useState(shouldShowIntro);
 
   const enterApp = useCallback(() => {
     try { sessionStorage.setItem("neul-intro-seen-v05", "yes"); } catch { /* storage optional */ }
-    setIntroPhase("done");
-  }, []);
-
-  useEffect(() => {
-    const isParent = new URLSearchParams(window.location.search).get("mode") === "parent";
-    if (isParent) { setMode("parent"); setIntroPhase("done"); return; }
-    try {
-      setIntroPhase(sessionStorage.getItem("neul-intro-seen-v05") === "yes" ? "done" : "show");
-    } catch { setIntroPhase("show"); }
+    setShowIntro(false);
   }, []);
 
   const [loading, setLoading] = useState(true);
@@ -363,14 +368,16 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
     setSaving(false);
   }
 
+  const parentName = shortName(profile?.preferred_name?.trim() || profile?.name || "Parent");
+  const lostBanner = lostSession ? lostBannerText(parentName, lostSession) : null;
+
   const categoryGroups: { title: string; ids: Tab[] }[] = [
     { title: "Conversations", ids: ["calls"] },
     { title: "Safety & support", ids: ["alerts", "location"] },
     { title: "Your people", ids: ["profile"] },
   ];
 
-  if (introPhase === "checking") return <div className="neul-intro-checking" aria-label="Opening Neul"><span>neul<span className="text-[#F5A623]">.</span></span></div>;
-  if (introPhase === "show") return <NeulIntro onEnter={enterApp} />;
+  if (showIntro) return <NeulIntro onEnter={enterApp} />;
 
   if (loading || !workspace) return <main className="min-h-screen bg-[#F6F8FC] p-8 text-[#1F3A5F]">
     <Brand /><h1 className="mt-8 text-2xl font-bold">Caregiver workspace</h1>
@@ -411,7 +418,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
             <div className="lg:hidden"><Brand /></div>
             <div className="hidden items-center gap-2 text-[13px] font-semibold text-[#7189A2] lg:flex"><span>Caregiver</span><ChevronRight size={14} /><span className="text-[#294B73]">{NAV.find((n) => n.id === tab)?.label}</span></div>
             <div className="flex items-center gap-3">
-              <button onClick={() => setIntroPhase("show")} type="button" className="hidden items-center gap-2 rounded-full border border-[#EFF4FA] bg-white px-3 py-2 text-[11px] font-semibold text-[#527391] transition hover:bg-[#EEF3F9] sm:inline-flex"><Sparkles size={13} className="text-[#D69B40]" /> Replay intro</button>
+              <button onClick={() => setShowIntro(true)} type="button" className="hidden items-center gap-2 rounded-full border border-[#EFF4FA] bg-white px-3 py-2 text-[11px] font-semibold text-[#527391] transition hover:bg-[#EEF3F9] sm:inline-flex"><Sparkles size={13} className="text-[#D69B40]" /> Replay intro</button>
               <button onClick={() => setCategoriesOpen(true)} type="button" className="inline-flex items-center gap-1.5 rounded-full border border-[#E5EBF3] bg-white px-3 py-2 text-[11px] font-semibold text-[#294B73] transition hover:bg-[#EEF3F9] lg:hidden"><Compass size={15}/> Categories</button>
               <button type="button" onClick={enterParentMode} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#E8EFF8] px-3 text-[11px] font-bold text-[#1F3A5F] transition hover:bg-[#DFE9F5] sm:px-4 sm:text-[12px]"><ArrowLeftRight size={15}/><span className="hidden min-[360px]:inline">Parent Mode</span><span className="min-[360px]:hidden">Parent</span></button>
               <button onClick={signOut} className="text-xs underline">Sign out</button>
@@ -420,7 +427,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
         </header>
 
         <main className="mx-auto max-w-[1240px] px-5 pb-32 pt-7 sm:px-9 sm:pt-10 lg:px-12 lg:pb-16">
-          <DemoNotice />
+          <TestingNotice />
           <div className="mb-5 flex flex-wrap items-center gap-4">
             <label className="text-sm">Family <select aria-label="Family" className="rounded-lg border bg-white p-2" value={workspace.family.family_id} disabled={saving} onChange={e => { const family = families.find(f => f.family_id === e.target.value); if (family) { setLostSession(null); void refresh(family); } }}>{families.map(f => <option key={f.family_id} value={f.family_id}>{f.display_name}</option>)}</select></label>
             <button disabled={saving} className="text-sm underline" onClick={() => refresh(workspace.family, page)}>Refresh data</button>
@@ -475,8 +482,12 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
           {tab === "alerts" && (
             <div>
               <div className="mb-8"><p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#527391]">Your notifications</p><h1 className="text-[36px] font-bold tracking-[-0.065em] text-[#1F3A5F] sm:text-[46px]">Here when it matters.</h1><p className="mt-3 text-[14px] leading-7 text-[#527391]">An organized view of situations that may deserve a little extra attention.</p></div>
-              <div className="mb-7 flex items-center gap-4 rounded-[26px] border border-[#EFF4FA] bg-white p-5 sm:p-7"><div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#EFF4FA] text-[#527391]"><ShieldCheck size={24}/></div><div><h2 className="text-[16px] font-bold text-[#294B73]">{lostSession ? "Lost Mode demo" : "Family alerts"}</h2><p className="mt-1 text-[12px] leading-6 text-[#7189A2]">{lostSession ? "A Parent Mode demo location was received; no SMS, calls or push alerts were delivered." : `${pendingAlerts} ${pendingAlerts === 1 ? "item needs" : "items need"} review. Real SMS, calls and push delivery are not yet connected.`}</p></div></div>
-              {lostSession && <div className="mb-7 flex flex-col gap-4 rounded-[24px] border border-[#f1d8c3] bg-[#fff8ed] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div className="flex items-start gap-3"><MapPin className="mt-1 shrink-0 text-[#b47752]" size={23}/><div><p className="text-[15px] font-bold text-[#865f43]">{lostSession.source === "call" ? "Parent said they’re lost on a Neul call" : "Parent selected “I’m lost”"}</p><p className="mt-1 text-[12px] leading-6 text-[#947965]">Demo event only · {lostSession.status === "located" ? "Device position available" : "Location unavailable or pending"} · not delivered</p></div></div><button type="button" onClick={() => goTo("location")} className="min-h-[46px] shrink-0 rounded-2xl bg-[#e8d1bd] px-5 text-[13px] font-bold text-[#77553e]">View location preview <ArrowRight className="ml-1 inline" size={16}/></button></div>}
+              <div className="mb-7 flex items-center gap-4 rounded-[26px] border border-[#EFF4FA] bg-white p-5 sm:p-7"><div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#EFF4FA] text-[#527391]"><ShieldCheck size={24}/></div><div><h2 className="text-[16px] font-bold text-[#294B73]">Family alerts</h2><p className="mt-1 text-[12px] leading-6 text-[#7189A2]">{`${pendingAlerts} ${pendingAlerts === 1 ? "item needs" : "items need"} review. Alerts appear only in this app; texts, calls and push notifications are not connected yet.`}</p></div></div>
+              {lostBanner && <button type="button" onClick={() => goTo("location")} className="neul-emergency-banner mb-7 w-full text-left" aria-label={`${lostBanner.title}. View location`}>
+                <span className="neul-emergency-icon" aria-hidden="true"><AlertTriangle size={22} strokeWidth={2.4} /></span>
+                <span className="min-w-0 flex-1"><strong>{lostBanner.title}</strong><small>{lostBanner.detail}</small></span>
+                <span className="neul-emergency-cta">View location <ArrowRight size={17} /></span>
+              </button>}
               <SectionHeading title="Alert history" eyebrow="Stored events" />
               <div className="space-y-4">
                 {!ALERTS.length && <p className="p-6 text-sm">No alerts yet.</p>}
@@ -498,7 +509,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
 
           {tab === "profile" && (
             <div>
-              <div className="mb-8"><p className="mb-3 text-[12px] font-medium text-[#7189A2]">Family</p><h1 className="text-[36px] font-bold tracking-[-0.065em] text-[#1F3A5F] sm:text-[46px]">Mom&apos;s profile</h1><p className="mt-3 text-[14px] leading-7 text-[#527391]">Help Neul feel familiar by keeping a few personal details close at hand.</p></div>
+              <div className="mb-8"><p className="mb-3 text-[12px] font-medium text-[#7189A2]">Family</p><h1 className="text-[36px] font-bold tracking-[-0.065em] text-[#1F3A5F] sm:text-[46px]">{possessive(parentName)} profile</h1><p className="mt-3 text-[14px] leading-7 text-[#527391]">Help Neul feel familiar by keeping a few personal details close at hand.</p></div>
               <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
                 {profile ? <form onSubmit={event => { event.preventDefault(); void saveProfile(); }} className="rounded-[28px] border border-[#E3EAF3] bg-white p-6 sm:p-8">
                   {workspace.parents.length > 1 && <label className="block mb-5">Parent<select className="neul-input" value={profile.parent_id} onChange={e => { setProfile(workspace.parents.find(p => p.parent_id === e.target.value) ?? null); setProfileSaved(false); }}>{workspace.parents.map(p => <option key={p.parent_id} value={p.parent_id}>{p.name}</option>)}</select></label>}
@@ -535,10 +546,10 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
           <section className="neul-categories-sheet" role="dialog" aria-modal="true" aria-labelledby="neul-categories-title">
             <div className="neul-categories-head"><div><span className="neul-drawer-kicker">Neul</span><h2 id="neul-categories-title">Explore categories</h2></div><button type="button" onClick={() => setCategoriesOpen(false)} aria-label="Close categories"><X size={22}/></button></div>
             <div className="neul-categories-groups">
-              {categoryGroups.map((group) => <div key={group.title}><p className="neul-categories-group-title">{group.title}</p><div className="neul-categories-group-items">{group.ids.map((id) => { const item = NAV.find((nav) => nav.id === id)!; const Icon = item.icon; const detail: Record<string, string> = { calls: "Past calls & AI summaries", alerts: "Updates worth reviewing", location: "Lost Mode & location preview", profile: "Mom's details & preferences" }; return <button key={id} type="button" onClick={() => goTo(id)} className="neul-category-item"><span className="neul-category-icon"><Icon size={22}/></span><span className="neul-category-text"><strong>{item.label}</strong><small>{detail[id]}</small></span>{id === "alerts" && pendingAlerts > 0 && <span className="neul-category-count">{pendingAlerts}</span>}<ArrowRight size={19} className="neul-category-chevron"/></button>; })}</div></div>)}
+              {categoryGroups.map((group) => <div key={group.title}><p className="neul-categories-group-title">{group.title}</p><div className="neul-categories-group-items">{group.ids.map((id) => { const item = NAV.find((nav) => nav.id === id)!; const Icon = item.icon; const detail: Record<string, string> = { calls: "Past calls & AI summaries", alerts: "Updates worth reviewing", location: "Lost Mode & shared location", profile: `${possessive(parentName)} details & preferences` }; return <button key={id} type="button" onClick={() => goTo(id)} className="neul-category-item"><span className="neul-category-icon"><Icon size={22}/></span><span className="neul-category-text"><strong>{item.label}</strong><small>{detail[id]}</small></span>{id === "alerts" && pendingAlerts > 0 && <span className="neul-category-count">{pendingAlerts}</span>}<ArrowRight size={19} className="neul-category-chevron"/></button>; })}</div></div>)}
             </div>
             <button type="button" className="neul-drawer-parent" onClick={() => { setCategoriesOpen(false); enterParentMode(); }}><ArrowLeftRight size={18}/> Switch to Parent Mode <ArrowRight size={17}/></button>
-            <p className="neul-drawer-foot">Neul UI demonstration · Not a live care monitoring service.</p>
+            <p className="neul-drawer-foot">Neul is in testing · Not a care monitoring or emergency service.</p>
           </section>
         </div>
       )}
