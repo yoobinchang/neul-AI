@@ -5,9 +5,9 @@ const user = { id: 'user-a', aud: 'authenticated', role: 'authenticated', email:
 async function fixture(page: Page, options: { unassigned?: boolean; failure?: boolean; empty?: boolean; location?: boolean; intro?: boolean } = {}) {
   let parent = { parent_id: 'parent-a', family_id: family.family_id, name: 'Fictional Parent', preferred_name: 'Mom', routine: 'Gardening', family_facts: ['Alex is the caregiver.'], calming_topics: ['Plants'], topics_to_avoid: [] };
   const acknowledgments: { alert_id: string }[] = [];
-  const calls = options.empty ? [] : Array.from({ length: 21 }, (_, i) => ({ call_id: `call-${i}`, parent_id: parent.parent_id, started_at: `2026-10-${String(20 - Math.floor(i / 2)).padStart(2, '0')}T10:00:00Z`, duration_seconds: 120,
-    urgency: i === 2 ? 'lost' : 'routine', summary_status: i === 0 ? 'processing' : i === 1 ? 'failed' : 'completed',
-    summary: i < 2 ? null : `Fictional summary ${i}`, topic: i < 2 ? null : `Conversation ${i}`, mood: i < 2 ? null : 'calm' }));
+  const calls = options.empty ? [] : Array.from({ length: 21 }, (_, i) => ({ call_id: `call-${i}`, parent_id: parent.parent_id, started_at: `2026-10-${String(20 - Math.floor(i / 2)).padStart(2, '0')}T10:00:00Z`, duration_seconds: i === 3 ? 0 : 120,
+    urgency: i === 2 ? 'lost' : 'routine', summary_status: i === 0 ? 'processing' : i === 1 || i === 3 ? 'failed' : 'completed',
+    summary: i < 2 || i === 3 ? null : `Fictional summary ${i}`, topic: i < 2 || i === 3 ? null : `Conversation ${i}`, mood: i < 2 || i === 3 ? null : 'calm' }));
   // The intro has its own tests; live updates fall back to polling.
   if (!options.intro) await page.addInitScript(() => { sessionStorage.setItem('neul-intro-seen-v05', 'yes'); });
   await page.routeWebSocket(/neul-test\.supabase\.co/, () => {});
@@ -73,6 +73,7 @@ test('sign in, profile persistence, paginated calls, acknowledgment and logout',
   await nav(page, 'Calls');
   await expect(page.getByText('Summary processing', {exact:true})).toBeVisible();
   await expect(page.getByText('Summary unavailable', {exact:true})).toBeVisible();
+  await expect(page.getByText('Call ended early', {exact:true})).toBeVisible();
   await page.getByRole('button', {name:'Next',exact:true}).click();
   await expect(page.getByText('Page 2 of 2')).toBeVisible();
   await expect(page.getByText('Conversation 20', {exact:true})).toBeVisible();
@@ -107,7 +108,7 @@ test('invalid credentials show an error without workspace data', async ({page}) 
 
 test('unassigned accounts never fall back to mock family data', async ({page}) => {
   await fixture(page,{unassigned:true}); await login(page);
-  await expect(page.getByText('Your account is ready.', {exact:false})).toBeVisible();
+  await expect(page.getByText("isn't connected to a family yet")).toBeVisible();
   await expect(page.getByText('Fictional Parent', {exact:true})).toHaveCount(0);
 });
 

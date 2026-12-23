@@ -99,7 +99,7 @@ export default function ParentMode({ parentName, lostSession, onLostUpdate, onCa
           <div className="mx-auto max-w-[720px]">
             <p className="text-center text-[13px] font-medium text-[#6C8196]">Parent Mode</p>
             <h1 className="mt-3 text-center text-[clamp(2.7rem,6vw,4.7rem)] font-semibold leading-[0.98] tracking-[-0.07em] text-[#173252]">
-              Hello, {parentName || "Grace"}.
+              {parentName ? `Hello, ${parentName}.` : "Hello."}
             </h1>
             <p className="mx-auto mt-4 max-w-[520px] text-center text-[17px] leading-8 text-[#607B96]">
               If you&apos;re lost, just call and say so. Keep this page open.

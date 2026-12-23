@@ -35,9 +35,8 @@ import type { LostSession } from "@/components/types";
 
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import AuthGate from '@/components/auth/AuthGate';
-import { CALL_FIELDS, PAGE_SIZE, loadWorkspace, toCall, type CallDetail, type CallRecord, type Family, type Parent, type Workspace } from '@/lib/caregiver';
+import { CALL_FIELDS, PAGE_SIZE, loadActivity, loadWorkspace, toCall, type CallDetail, type CallRecord, type Family, type Parent, type Workspace } from '@/lib/caregiver';
 import { clearLocation, fetchLatestLostAlert, fetchLocation, pushLocation, type LocationPoint } from '@/lib/demoLocation';
-import { loadActivitySnapshot } from '@/lib/activity-sync';
 import { lostBannerText, possessive, shortName } from '@/lib/lostBanner';
 
 const LOCATION_POLL_MS = 4000;
@@ -156,7 +155,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
     return () => { active = false; };
   }, [client, refresh]);
 
-  // neul-activity-sync-v16: read-only polling plus event-triggered refresh.
+  // Read-only polling plus event-triggered refresh.
   // The call_details source is a VIEW, not a Realtime Postgres base table.
   // Real-time Postgres events are an optimization for alerts only; polling is
   // the fallback for calls, summaries, acknowledgments and lost-alert history.
@@ -172,7 +171,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
       inFlight = true;
       const requestAtStart = request.current;
       try {
-        const snapshot = await loadActivitySnapshot(client, familyId!, page);
+        const snapshot = await loadActivity(client, familyId!, page);
         if (disposed || requestAtStart !== request.current) return;
         // Do NOT replace profile edits, parent selection or any local LostSession.
         // Never turn on the red emergency UI based on a historical alert.
@@ -382,7 +381,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
   if (loading || !workspace) return <main className="min-h-screen bg-[#F6F8FC] p-8 text-[#1F3A5F]">
     <Brand /><h1 className="mt-8 text-2xl font-bold">Caregiver workspace</h1>
     {loading ? <p role="status" className="mt-4">Loading your family…</p> : <>
-      {error ? <p role="alert" className="mt-4">{error}</p> : <p className="mt-4">Your account is ready. Ask your project administrator to connect it to your family.</p>}
+      {error ? <p role="alert" className="mt-4">{error}</p> : <p className="mt-4">Your account is ready, but it isn&apos;t connected to a family yet. Ask the person who set up Neul for your family to add you.</p>}
       <p className="mt-2">{session.user.email}</p>
       <button className="mt-5 mr-5 underline" onClick={() => window.location.reload()}>Try again</button>
       <button className="mt-5 underline" onClick={signOut}>Sign out</button>
@@ -522,7 +521,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
                     <textarea rows={3} value={profile[field].join('\n')} onChange={e => { setProfile({ ...profile, [field]: e.target.value === '' ? [] : e.target.value.split('\n') }); setProfileSaved(false); }} className="neul-input mt-2" />
                   </label>)}
                   <div className="mt-7 flex items-center gap-3"><button disabled={saving} className="rounded-2xl bg-[#1F3A5F] px-6 py-3 font-bold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save profile'}</button>{profileSaved && <span role="status" className="text-sm">Saved to your family</span>}</div>
-                </form> : <p className="rounded-3xl bg-white p-8">No parent profile has been set up. Ask your project administrator to add one.</p>}
+                </form> : <p className="rounded-3xl bg-white p-8">No parent profile has been set up yet.</p>}
                 <section className="rounded-[28px] border border-[#E3EAF3] bg-white p-6 sm:p-7">
                   <Users size={24} /><h2 className="mt-4 text-xl font-bold">Care circle</h2>
                   {!workspace.contacts.length && <p className="mt-4">No contacts configured.</p>}
@@ -561,7 +560,7 @@ function Dashboard({ client, session }: { client: SupabaseClient; session: Sessi
             <div className="flex flex-wrap items-start justify-between gap-3"><h2 id="call-dialog-title" className="max-w-[450px] text-[27px] font-bold leading-tight tracking-[-0.06em] text-[#1C3454]">{selectedCall.title}</h2><StatusChip tag={selectedCall.tag}/></div>
             <div className="mt-5 flex flex-wrap gap-3 text-[11px] font-semibold text-[#7189A2]"><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>{selectedCall.day}, {selectedCall.time}</span><span className="inline-flex items-center gap-1.5"><Clock3 size={14}/>{selectedCall.duration}</span><span>{selectedCall.summaryStatus}</span></div>
             <div className="mt-7 rounded-[22px] bg-[#EFF4FA] p-5"><div className="mb-2 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#527391]"><Sparkles size={16}/> Call summary</div><p className="text-[13px] leading-7 text-[#294B73]">{selectedCall.summary}</p></div>
-            <p className="mt-8 border-t border-[#EFF4FA] pt-4 text-[11px] leading-5 text-[#7189A2]">Transcripts and billing data are not included in the caregiver call-detail contract.</p>
+            <p className="mt-8 border-t border-[#EFF4FA] pt-4 text-[11px] leading-5 text-[#7189A2]">Neul saves a transcript of each call, but it isn&apos;t shown here.</p>
           </section>
         </div>
       )}

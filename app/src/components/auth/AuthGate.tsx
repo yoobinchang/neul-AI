@@ -57,7 +57,7 @@ export default function AuthGate({ children }: {
   return <main className="flex min-h-screen items-center justify-center bg-[#F6F8FC] p-6 text-[#1F3A5F]">
     <section className="w-full max-w-md rounded-3xl border border-[#E3EAF3] bg-white p-8 shadow-sm">
       <NeulBrand mode="caregiver" />
-      {!client ? <><h1 className="mt-8 text-xl font-bold">Workspace setup needed</h1><p className="mt-3">The caregiver workspace is not connected yet. Please contact your project administrator.</p></>
+      {!client ? <><h1 className="mt-8 text-xl font-bold">Workspace setup needed</h1><p className="mt-3">This copy of Neul isn&apos;t connected to its database yet.</p></>
       : loading ? <p role="status" className="mt-8">Checking your session…</p>
       : <form onSubmit={submit} className="mt-8 space-y-5">
         <h1 className="text-2xl font-bold">{signup ? 'Create your account' : 'Welcome back'}</h1>
