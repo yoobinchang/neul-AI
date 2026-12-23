@@ -176,7 +176,7 @@ export default function FocusHome({
                 <div className={`neul-demo-map-marker relative z-10 grid h-[66px] w-[66px] place-items-center rounded-[22px] border border-[#E1E9F2] bg-white text-[#1F3A5F] shadow-[0_10px_35px_-20px_rgba(24,57,92,.27)] ${isLost ? "neul-demo-map-marker-lost" : ""}`}><Navigation2 size={28} /></div>
                 <p className="relative z-10 mt-4 px-5 text-center text-[16px] font-semibold text-[#244665]">{hasLocation ? "Location ready to view" : "Waiting for location"}</p>
                 <p className="relative z-10 mt-2 max-w-[280px] px-5 text-center text-[12px] leading-6 text-[#627D96]">
-                  {hasLocation ? "OpenStreetMap loads after you choose to show it." : "Open Parent Mode on the parent&apos;s phone and say “I&apos;m lost” on a Neul call."}
+                  {hasLocation ? "OpenStreetMap loads after you choose to show it." : "Open Parent Mode on the parent's phone and say “I'm lost” on a Neul call."}
                 </p>
                 {hasLocation && links && (
                   <button type="button" onClick={() => setApprovedLocationId(locationId)} className="relative z-10 mt-4 min-h-11 rounded-xl bg-white px-5 text-[13px] font-semibold text-[#244665] shadow-sm transition hover:bg-[#F8FAFC]">
@@ -194,7 +194,7 @@ export default function FocusHome({
                 {typeof lostSession.accuracy === "number" ? ` · ±${Math.round(lostSession.accuracy)} m` : ""}
               </p>
             ) : (
-              <p className="text-[12px] leading-6 text-[#71869B]">Demo: location is shared through your family workspace.</p>
+              <p className="text-[12px] leading-6 text-[#71869B]">Location is shared only with your family workspace.</p>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
               <button type="button" onClick={hasLocation ? onLocation : onParentMode} className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[#244665] hover:text-[#102D4B]">
@@ -205,7 +205,7 @@ export default function FocusHome({
           </div>
         </section>
       </div>
-      {isLost && <p className="mt-5 text-[13px] font-medium leading-6 text-[#657D94]">Lost Mode demo location received. No SMS or call notification has been sent.</p>}
+      {isLost && <p className="mt-5 text-[13px] font-medium leading-6 text-[#657D94]">This alert appears only in the Neul app. No text or call has been sent.</p>}
     </div>
   );
 }

@@ -99,7 +99,7 @@ export default function ParentMode({ parentName, lostSession, onLostUpdate, onCa
           <div className="mx-auto max-w-[720px]">
             <p className="text-center text-[13px] font-medium text-[#6C8196]">Parent Mode</p>
             <h1 className="mt-3 text-center text-[clamp(2.7rem,6vw,4.7rem)] font-semibold leading-[0.98] tracking-[-0.07em] text-[#173252]">
-              Hello, {parentName || "Grace"}.
+              {parentName ? `Hello, ${parentName}.` : "Hello."}
             </h1>
             <p className="mx-auto mt-4 max-w-[520px] text-center text-[17px] leading-8 text-[#607B96]">
               If you&apos;re lost, just call and say so. Keep this page open.
@@ -122,10 +122,10 @@ export default function ParentMode({ parentName, lostSession, onLostUpdate, onCa
             <div className="neul-demo-incident-banner" role="status">
               <span className="neul-demo-beacon-dot" aria-hidden="true" />
               <Radio size={18} aria-hidden="true" />
-              <span><strong>{fromCall ? "Neul told your family" : "Lost Mode preview active"}</strong><small>{fromCall ? "From your call · location shared with your family workspace" : "Location shared with your family workspace · no SMS or call sent"}</small></span>
+              <span><strong>{fromCall ? "Neul told your family" : "Sharing your location"}</strong><small>{fromCall ? "From your call · location shared with your family workspace" : "In your family's Neul app · no text or call sent"}</small></span>
             </div>
             <h1 className="text-[clamp(2.4rem,5vw,4rem)] font-semibold leading-[1] tracking-[-0.07em] text-[#173252]">Let’s find a safe place.</h1>
-            <p className="mt-4 max-w-[560px] text-[17px] leading-8 text-[#607B96]">{fromCall ? "Your family has an alert from your call and can see this phone's location while this page is open." : "This is a demo. No alert has been sent. Please contact a trusted person directly if you need help."}</p>
+            <p className="mt-4 max-w-[560px] text-[17px] leading-8 text-[#607B96]">{fromCall ? "Your family has an alert from your call and can see this phone's location while this page is open." : "Your family can see this phone's location in the Neul app while this page is open. Neul hasn't called or texted them, so please call someone you trust if you need help."}</p>
 
             <section className="neul-demo-active-panel mt-7 rounded-[30px] border border-[#F3CED0] bg-white p-6 shadow-[0_24px_55px_-42px_rgba(158,37,48,.30)] sm:p-8">
               <div className="flex items-center gap-3">

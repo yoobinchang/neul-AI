@@ -65,7 +65,7 @@ export default function LocationPanel({ lostSession, onParentMode, parentName }:
         <section className={`neul-demo-map-stage overflow-hidden rounded-[28px] border border-[#E3EAF2] bg-white shadow-[0_20px_50px_-42px_rgba(19,45,83,.34)] ${lostSession ? "neul-demo-map-stage-lost" : ""}`}>
           {showMap && mapUrls ? (
             <div className="h-[460px] bg-[#E7EEF7]">
-              <iframe title="OpenStreetMap preview" src={mapUrls.embedUrl} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer" />
+              <iframe title="Map of the shared location" src={mapUrls.embedUrl} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer" />
             </div>
           ) : (
             <div className="relative flex min-h-[460px] flex-col items-center justify-center px-8 text-center">
@@ -74,8 +74,8 @@ export default function LocationPanel({ lostSession, onParentMode, parentName }:
               <h2 className="relative mt-7 text-[clamp(1.9rem,4vw,2.8rem)] font-semibold tracking-[-0.055em] text-[#173252]">{hasCoordinates ? "Location ready" : "Waiting for location"}</h2>
               <p className="relative mt-3 max-w-[430px] text-[14px] leading-7 text-[#617B96]">
                 {hasCoordinates
-                  ? "Show the map when you&apos;re ready. The preview uses OpenStreetMap."
-                  : "Open Parent Mode on the parent&apos;s phone and say “I&apos;m lost” on a Neul call (or tap “Can&apos;t talk?”) to share a location."}
+                  ? "Show the map when you're ready. It uses OpenStreetMap."
+                  : "Open Parent Mode on the parent's phone and say “I'm lost” on a Neul call (or tap “Can't talk?”) to share a location."}
               </p>
               {hasCoordinates ? (
                 <button type="button" onClick={() => setShowMap(true)} className="relative mt-7 inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#173252] px-5 text-[14px] font-semibold text-white">
@@ -135,7 +135,7 @@ export default function LocationPanel({ lostSession, onParentMode, parentName }:
 
           <div className="mt-8 flex items-start gap-3 text-[12px] leading-6 text-[#7A8EA2]">
             <LockKeyhole size={16} className="mt-1 shrink-0" />
-            <p>Demo only. The latest position is shared through your family workspace; map tiles load from OpenStreetMap only after you choose to show the map.</p>
+            <p>The latest position is shared through your family workspace; map tiles load from OpenStreetMap only after you choose to show the map.</p>
           </div>
         </section>
       </div>
